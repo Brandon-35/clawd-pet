@@ -101,7 +101,8 @@ function screen(t, a, body, layout) {
   const ops = []
   transcriptAt(t).forEach((l, i) => ops.push(...spansOps(1 + i, 0, l.spans ?? [l])))
 
-  const band = 2 + TRANSCRIPT_ROWS
+  const band = 3 + TRANSCRIPT_ROWS // one row below the id row
+  ops.push({ kind: 'text', row: band - 1, col: 0, text: 'session 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d · opus · 4m (ctrl+x tab, enter)', color: '#6b7499' })
   const hud = hudAt(t)
   const minis = minisOnScreen(minisAt(t), t)
   const elapsed = t - a.since
@@ -197,7 +198,7 @@ const CW = 9 // px per cell across; a cell is twice as tall, so a pet pixel is s
 const CH = 18
 const PAD = 16
 const BAR = 28 // the window's title bar
-const SCREEN_ROWS = 2 + TRANSCRIPT_ROWS + ROWS + GROUND_ROWS + 4 + 5 + 1
+const SCREEN_ROWS = 3 + TRANSCRIPT_ROWS + ROWS + GROUND_ROWS + 4 + 5 + 1
 const W = PAD * 2 + COLS * CW
 const H = BAR + PAD + SCREEN_ROWS * CH
 

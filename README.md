@@ -122,7 +122,7 @@ report on this session, 1h 02m in:
 - biggest MCP servers: github ~9k · figma ~4k
 ```
 
-Run `/clawd advisor` to check the pairing of main model and advisor. When the advisor can never run, it names the fix and puts it in the prompt box, `/model sonnet` or `/advisor opus`, so one Enter applies it. Type `/clawd ` and a letter to pick a subcommand from the typeahead.
+Run `/clawd advisor` to check the pairing of main model and advisor. When the advisor can never run, it names the fix and puts it in the prompt box, `/model sonnet` or `/advisor opus`, so one Enter applies it. `/clawd id` puts `claude --resume <id>` for this session in the prompt box. Type `/clawd ` and a letter to pick a subcommand from the typeahead.
 
 The last lines say what fills the context window, so you know what to trim: they come from Claude Code's local estimate, which sends no request. A line shows only when it has something to say. A failed call is one that ran and returned an error; a call you deny does not count. The session counts start over with each session; the last line adds up the whole local day across sessions. The context forecast follows the last few turns and starts over after a compaction; a limit runs out "at this pace" only when that comes before its reset.
 

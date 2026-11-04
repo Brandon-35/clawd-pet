@@ -102,7 +102,7 @@ function screen(t, a, body, layout) {
   transcriptAt(t).forEach((l, i) => ops.push(...spansOps(1 + i, 0, l.spans ?? [l])))
 
   const band = 3 + TRANSCRIPT_ROWS // one row below the id row
-  ops.push({ kind: 'text', row: band - 1, col: 0, text: 'session 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d · opus · 4m (ctrl+x tab, enter)', color: '#6b7499' })
+  ops.push({ kind: 'text', row: band - 1, col: 0, text: 'session 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d · app/theme · opus · 4m', color: '#6b7499' })
   const hud = hudAt(t)
   const minis = minisOnScreen(minisAt(t), t)
   const elapsed = t - a.since

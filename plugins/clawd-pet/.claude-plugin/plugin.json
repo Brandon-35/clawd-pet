@@ -1,6 +1,6 @@
 {
   "name": "clawd-pet",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Clawd, a pixel-art pet above the prompt that acts out each tool call, plus an HP/MP/ST HUD below it",
   "author": {
     "name": "Brandon Ta"
@@ -100,7 +100,7 @@
     "sessionId": {
       "type": "boolean",
       "title": "Session id",
-      "description": "Show this session's id, model and age on a row above the pet; press it (click in a fullscreen terminal, or ctrl+x tab then enter) to copy the claude --resume command. Hidden when Name files and commands is off, for screen sharing.",
+      "description": "Show this session's id, folder, model, age and topic on a row above the pet; press it (click in a fullscreen terminal, or ctrl+x tab then enter) to copy the claude --resume command. Hidden when Name files and commands is off, for screen sharing.",
       "default": true
     }
   }

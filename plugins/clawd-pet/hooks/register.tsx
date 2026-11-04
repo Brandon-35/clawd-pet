@@ -37,6 +37,7 @@ import { BODY_W, FACES, HEIGHT, MAX_MINIS, compose, crop, encodeCells, encodeSvg
 import type { Body } from './pixels'
 import { GROUND_H, drawBand, layScene, obstacleSpans } from './scene'
 import type { SceneLayout } from './scene'
+import { bigPromptWarning, folderName, longToolWarning, sharedFolderWarning, sharingFolder, topicOf } from './habits'
 import { clocked, fmtDuration, lineColor, lineWidth, statusLine, targetOf, toolMode } from './status'
 import type { ToolMode } from './status'
 
@@ -225,6 +226,11 @@ export const register: Register = (on, options) => {
   let shellCwd = ''
   let home = '' // the user's home, for the peers' records and their names
   let selfId = ''
+  let topic = '' // what the session is about: the first line of its first prompt
+  let toolSince = 0 // when the running tool call began, for the long-call toast
+  let toolName = ''
+  let toldLongTool = false
+  let toldFolder = '' // the folder the shared-folder toast was last shown for
   let lastPeers: Peer[] | undefined // the other live sessions at the last read; undefined until the first read seeds it
   let readingPeers = false
   let notes: Note[] = [] // the latest notes other sessions sent, in memory only, for the report
@@ -272,6 +278,10 @@ export const register: Register = (on, options) => {
     advisorTold.clear()
     cache = NO_CACHE
     stepTold.clear()
+    topic = ''
+    toolSince = 0
+    toldLongTool = false
+    toldFolder = ''
     await countToday($, now, { sessions: 1 })
     if (settings.shellStatus || settings.peers || settings.sessionId) {
       try {
@@ -358,6 +368,14 @@ export const register: Register = (on, options) => {
         $.ui.invalidate('ui.render')
       }
 
+      if (settings.toasts && activeTools > 0 && toolSince > 0 && !toldLongTool) {
+        const long = longToolWarning(toolName, t - toolSince)
+        if (long) {
+          toldLongTool = true
+          await $.ui.toast(long, { timeoutMs: 10000 })
+        }
+      }
+
       if (shellPath) {
         const a = latest
         const shell: ShellState = {
@@ -386,6 +404,12 @@ export const register: Register = (on, options) => {
           const events = lastPeers ? peerEvents(lastPeers, now, t, home) : []
           const redraw = waitingPeers(now) !== waitingPeers(lastPeers ?? [])
           lastPeers = now
+          const sharing = sharingFolder(now, shellCwd, home).length
+          const sharedKey = sharing > 0 ? `${shellCwd}|${sharing}` : ''
+          if (settings.toasts && sharedKey !== '' && sharedKey !== toldFolder) {
+            await $.ui.toast(sharedFolderWarning(sharing, shellCwd, home) ?? '', { timeoutMs: 10000 })
+          }
+          toldFolder = sharedKey
           for (const ev of settings.toasts ? events : []) {
             await $.ui.toast(ev.text, { timeoutMs: 8000 })
           }
@@ -418,6 +442,11 @@ export const register: Register = (on, options) => {
       lastTargets.set(e.tool, target)
     }
     lastToolAt = t
+    if (mode !== 'agent' && e.agentId === undefined) {
+      toolSince = t
+      toolName = e.tool
+      toldLongTool = false
+    }
     // Noted before the call runs, so its result row finds the entry to size.
     const readAt = e.tool === 'Read' && e.agentId === undefined ? readKey(input) : undefined
     let reread: ReturnType<typeof noteRead>['again']
@@ -435,6 +464,9 @@ export const register: Register = (on, options) => {
     } finally {
       activeTools = Math.max(0, activeTools - 1)
       lastToolAt = await $.clock.now()
+      if (activeTools === 0) {
+        toolSince = 0
+      }
       // A permission prompt for this call has been answered by now.
       alert = false
     }
@@ -591,6 +623,13 @@ export const register: Register = (on, options) => {
 
   on('prompt.submit', async ($, e, next) => {
     alert = false
+    if (topic === '') {
+      topic = topicOf(e.text) ?? ''
+    }
+    const big = settings.toasts ? bigPromptWarning(e.text.length) : undefined
+    if (big) {
+      $.ui.toast(big, { timeoutMs: 8000 })
+    }
     return next(e)
   })
 
@@ -919,7 +958,7 @@ export const register: Register = (on, options) => {
         $.ui.status(undefined)
       }
 
-      const idText = settings.sessionId && settings.targets && selfId ? [`session ${selfId}`, mainModel, fmtDuration(now - stats.since)].filter(Boolean).join(' · ') + '  (ctrl+x tab, enter: copy resume)' : ''
+      const idText = settings.sessionId && settings.targets && selfId ? [`session ${selfId}`, folderName(shellCwd), mainModel, fmtDuration(now - stats.since), topic && `“${topic}”`].filter(Boolean).join(' · ') + '  (ctrl+x tab, enter: copy resume)' : ''
       const scene = sceneLayout(body)
       if (e.surface === 'terminal' && scene && body.scene) {
         const { Box, Button, Raster, Text } = $.ui.resolve(e)
@@ -937,7 +976,7 @@ export const register: Register = (on, options) => {
           <Box flexDirection="column" height={ROWS + GROUND_ROWS + (idText ? 1 : 0)}>
             {idText && (
               <Button key="id" onPress={press => $.ui.copy({ text: `claude --resume ${selfId}`, surface: press.surface })}>
-                <Text dimColor>{idText}</Text>
+                <Text dimColor wrap="truncate">{idText}</Text>
               </Button>
             )}
             <Box height={ROWS}>
@@ -965,7 +1004,7 @@ export const register: Register = (on, options) => {
           <Box flexDirection="column" height={ROWS + (idText ? 1 : 0)}>
             {idText && (
               <Button key="id" onPress={press => $.ui.copy({ text: `claude --resume ${selfId}`, surface: press.surface })}>
-                <Text dimColor>{idText}</Text>
+                <Text dimColor wrap="truncate">{idText}</Text>
               </Button>
             )}
             <Box height={ROWS}>

@@ -96,6 +96,9 @@ Clawd speaks up in a toast when something needs your eyes:
 | A turn edits two or more code files and runs no test, type check, lint or build | `edited 3 code files this turn and ran no tests or checks` |
 | The advisor model is not stronger than the main model, so Claude Code never calls it | `✻ advisor opus never runs under fable · /clawd advisor` |
 | A later step writes 20k tokens or more to the prompt cache and reads less back | `❄ prompt cache went cold: 57k tokens re-cached` |
+| A tool call (not a subagent) runs 10 minutes with no result | `Bash has run for 10m 00s with no result. Press Esc to step in if it is stuck.` |
+| You submit a prompt of about 5k tokens or more | `prompt is about 7k tokens: a file path or a Read with offset/limit costs less than pasting it` |
+| Another live session works in the very same folder (never home) | `1 other session works in ~/code/api. Give each its own git worktree so edits do not collide.` |
 | A reply stops at its token limit, is refused, or fills the context window | `✂ the reply hit max_tokens and was cut` |
 | Another model family answers than the one asked for | `↯ answered by sonnet, not opus` |
 
@@ -233,7 +236,7 @@ Run `/plugin configure clawd-pet@clawd-pet` in a session.
 | Subagent minis | on | One mini per running subagent behind the pet. |
 | Toasts | on | The recap after a long turn, the warnings for failing or repeated calls, low context, and low or fast-falling rate limits, and the messages and notes other sessions send. |
 | Shell status | on | Write each session's state to `~/.cache/clawd-pet/sessions/` for the zsh prompt. |
-| Session id | on | The session's id, model and age on a dim row above the pet; press it (a click in a fullscreen terminal, or `ctrl+x` `tab` then `enter`) to copy `claude --resume <id>`, or run `/clawd id` to fill it into the prompt. Hidden when **Name files and commands** is off. |
+| Session id | on | The session's id, folder (`repo/branch` in a worktree), model, age and topic (your first prompt) on a dim row above the pet; press it (a click in a fullscreen terminal, or `ctrl+x` `tab` then `enter`) to copy `claude --resume <id>`, or run `/clawd id` to fill it into the prompt. Hidden when **Name files and commands** is off. |
 | Peer board | on | `/clawd peers` lists your other live sessions on this machine, read from those files; a toast says when one finishes a long turn or waits on you, and the HUD counts the waiting. |
 | Notify after (seconds) | `120` | A turn at least this long ends with a desktop notification. `0` turns it off; under `30` counts as `30`. |
 

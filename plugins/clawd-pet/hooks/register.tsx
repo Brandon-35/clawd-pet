@@ -919,7 +919,7 @@ export const register: Register = (on, options) => {
         $.ui.status(undefined)
       }
 
-      const idText = settings.sessionId && settings.targets && selfId ? [`session ${selfId}`, mainModel, fmtDuration(now - stats.since)].filter(Boolean).join(' · ') + '  (click to copy resume)' : ''
+      const idText = settings.sessionId && settings.targets && selfId ? [`session ${selfId}`, mainModel, fmtDuration(now - stats.since)].filter(Boolean).join(' · ') + '  (ctrl+x tab, enter: copy resume)' : ''
       const scene = sceneLayout(body)
       if (e.surface === 'terminal' && scene && body.scene) {
         const { Box, Button, Raster, Text } = $.ui.resolve(e)

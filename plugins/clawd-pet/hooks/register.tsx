@@ -37,7 +37,7 @@ import { BODY_W, FACES, HEIGHT, MAX_MINIS, compose, crop, encodeCells, encodeSvg
 import type { Body } from './pixels'
 import { GROUND_H, drawBand, layScene, obstacleSpans } from './scene'
 import type { SceneLayout } from './scene'
-import { clocked, lineColor, lineWidth, statusLine, targetOf, toolMode } from './status'
+import { clocked, fmtDuration, lineColor, lineWidth, statusLine, targetOf, toolMode } from './status'
 import type { ToolMode } from './status'
 
 const ROWS = 10 // a cell is two pixels tall, so the frames are 20 px high
@@ -318,7 +318,7 @@ export const register: Register = (on, options) => {
     try {
       await $.command.register({
         name: 'clawd',
-        description: "Clawd's report on this session: turns, tool calls, failures, files edited, and what is left. /clawd peers lists your other live sessions; /clawd send <session> <message> messages one; /clawd note <session> <note> shows a note to the person there, never its model; /clawd advisor checks that the advisor runs",
+        description: "Clawd's report on this session: turns, tool calls, failures, files edited, and what is left. /clawd peers lists your other live sessions; /clawd send <session> <message> messages one; /clawd note <session> <note> shows a note to the person there, never its model; /clawd advisor checks that the advisor runs; /clawd id puts the resume command in the prompt",
         immediate: true,
       })
     } catch {
@@ -727,6 +727,14 @@ export const register: Register = (on, options) => {
 
       return { text: sendReport(name, result) }
     }
+    if (e.args.trim() === 'id') {
+      if (!selfId) {
+        return { text: 'The session id is not known yet.' }
+      }
+      const filled = await $.prompt.fill({ text: `claude --resume ${selfId}` }).catch(() => ({ isFilled: false }))
+
+      return { text: `session ${selfId}${filled.isFilled ? '\nresume command is in the prompt' : `\nresume: claude --resume ${selfId}`}` }
+    }
     if (e.args.trim() === 'advisor') {
       advisorModel = await readAdvisor($)
       const health = advisorHealth(mainModel, advisorModel)
@@ -911,10 +919,10 @@ export const register: Register = (on, options) => {
         $.ui.status(undefined)
       }
 
-      const idText = settings.sessionId && selfId ? `session ${selfId}` : ''
+      const idText = settings.sessionId && settings.targets && selfId ? [`session ${selfId}`, mainModel, fmtDuration(now - stats.since)].filter(Boolean).join(' · ') + '  (click to copy resume)' : ''
       const scene = sceneLayout(body)
       if (e.surface === 'terminal' && scene && body.scene) {
-        const { Box, Raster, Text } = $.ui.resolve(e)
+        const { Box, Button, Raster, Text } = $.ui.resolve(e)
         const width = scene.width
         const textW = line ? lineWidth(line) + 3 : 0
         const left = Math.max(0, Math.min(Math.round(a.x), width - picture.w - textW))
@@ -927,7 +935,11 @@ export const register: Register = (on, options) => {
 
         return (
           <Box flexDirection="column" height={ROWS + GROUND_ROWS + (idText ? 1 : 0)}>
-            {idText && <Text key="id" dimColor wrap="truncate">{idText}</Text>}
+            {idText && (
+              <Button key="id" onPress={press => $.ui.copy({ text: `claude --resume ${selfId}`, surface: press.surface })}>
+                <Text dimColor>{idText}</Text>
+              </Button>
+            )}
             <Box height={ROWS}>
               <Raster key="pet" columns={textAt} rows={ROWS} cells={cells(0, 0, textAt, HEIGHT)} />
               {shown > 0 && (
@@ -946,12 +958,16 @@ export const register: Register = (on, options) => {
         )
       }
       if (e.surface === 'terminal') {
-        const { Box, Raster, Text } = $.ui.resolve(e)
+        const { Box, Button, Raster, Text } = $.ui.resolve(e)
         const room = Math.max(0, bodyColumns - picture.w - line.length - 4)
 
         return (
           <Box flexDirection="column" height={ROWS + (idText ? 1 : 0)}>
-            {idText && <Text key="id" dimColor wrap="truncate">{idText}</Text>}
+            {idText && (
+              <Button key="id" onPress={press => $.ui.copy({ text: `claude --resume ${selfId}`, surface: press.surface })}>
+                <Text dimColor>{idText}</Text>
+              </Button>
+            )}
             <Box height={ROWS}>
             <Box marginLeft={Math.min(Math.round(a.x), room)} alignItems="flex-end">
               <Raster key="pet" columns={picture.w} rows={ROWS} cells={encodeCells(picture)} />

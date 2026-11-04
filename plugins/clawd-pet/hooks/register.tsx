@@ -273,7 +273,7 @@ export const register: Register = (on, options) => {
     cache = NO_CACHE
     stepTold.clear()
     await countToday($, now, { sessions: 1 })
-    if (settings.shellStatus || settings.peers) {
+    if (settings.shellStatus || settings.peers || settings.sessionId) {
       try {
         home = (await $.env.get('HOME')) ?? ''
         selfId = await $.session.id()
@@ -911,6 +911,7 @@ export const register: Register = (on, options) => {
         $.ui.status(undefined)
       }
 
+      const idText = settings.sessionId && selfId ? `session ${selfId}` : ''
       const scene = sceneLayout(body)
       if (e.surface === 'terminal' && scene && body.scene) {
         const { Box, Raster, Text } = $.ui.resolve(e)
@@ -925,7 +926,8 @@ export const register: Register = (on, options) => {
         const rest = width - textAt - shown
 
         return (
-          <Box flexDirection="column" height={ROWS + GROUND_ROWS}>
+          <Box flexDirection="column" height={ROWS + GROUND_ROWS + (idText ? 1 : 0)}>
+            {idText && <Text key="id" dimColor wrap="truncate">{idText}</Text>}
             <Box height={ROWS}>
               <Raster key="pet" columns={textAt} rows={ROWS} cells={cells(0, 0, textAt, HEIGHT)} />
               {shown > 0 && (
@@ -948,7 +950,9 @@ export const register: Register = (on, options) => {
         const room = Math.max(0, bodyColumns - picture.w - line.length - 4)
 
         return (
-          <Box height={ROWS}>
+          <Box flexDirection="column" height={ROWS + (idText ? 1 : 0)}>
+            {idText && <Text key="id" dimColor wrap="truncate">{idText}</Text>}
+            <Box height={ROWS}>
             <Box marginLeft={Math.min(Math.round(a.x), room)} alignItems="flex-end">
               <Raster key="pet" columns={picture.w} rows={ROWS} cells={encodeCells(picture)} />
               {line && (
@@ -958,6 +962,7 @@ export const register: Register = (on, options) => {
                   </Text>
                 </Box>
               )}
+            </Box>
             </Box>
           </Box>
         )

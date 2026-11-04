@@ -233,6 +233,7 @@ Run `/plugin configure clawd-pet@clawd-pet` in a session.
 | Subagent minis | on | One mini per running subagent behind the pet. |
 | Toasts | on | The recap after a long turn, the warnings for failing or repeated calls, low context, and low or fast-falling rate limits, and the messages and notes other sessions send. |
 | Shell status | on | Write each session's state to `~/.cache/clawd-pet/sessions/` for the zsh prompt. |
+| Session id | on | The session's id on a dim row above the pet, to pass to `claude --resume`. |
 | Peer board | on | `/clawd peers` lists your other live sessions on this machine, read from those files; a toast says when one finishes a long turn or waits on you, and the HUD counts the waiting. |
 | Notify after (seconds) | `120` | A turn at least this long ends with a desktop notification. `0` turns it off; under `30` counts as `30`. |
 

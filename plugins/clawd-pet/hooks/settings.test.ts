@@ -7,8 +7,8 @@ test('no options give the defaults', () => {
 })
 
 test('each option sets its setting', () => {
-  expect(readSettings({ speed: 'fast', sleepAfter: 300, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfter: 0, shellStatus: false, peers: false })).toEqual({
-    pace: 1.6, sleepAfterMs: 300000, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfterMs: 0, shellStatus: false, peers: false,
+  expect(readSettings({ speed: 'fast', sleepAfter: 300, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfter: 0, shellStatus: false, peers: false, sessionId: false })).toEqual({
+    pace: 1.6, sleepAfterMs: 300000, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfterMs: 0, shellStatus: false, peers: false, sessionId: false,
   })
 })
 
@@ -28,4 +28,8 @@ test('the HUD style is the window unless the setting says line', () => {
 
 test('the peer board is on unless the setting turns it off', () => {
   expect([readSettings({}).peers, readSettings({ peers: false }).peers, readSettings({ peers: 'no' }).peers]).toEqual([true, false, true])
+})
+
+test('the session id shows unless the setting turns it off', () => {
+  expect([readSettings({}).sessionId, readSettings({ sessionId: false }).sessionId, readSettings({ sessionId: 'no' }).sessionId]).toEqual([true, false, true])
 })

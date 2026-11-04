@@ -1,6 +1,6 @@
 {
   "name": "clawd-pet",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "description": "Clawd, a pixel-art pet above the prompt that acts out each tool call, plus an HP/MP/ST HUD below it",
   "author": {
     "name": "Brandon Ta"
@@ -95,6 +95,12 @@
       "type": "boolean",
       "title": "Peer board",
       "description": "/clawd peers lists your other live Claude Code sessions on this machine, from the files Shell status writes, toasts when one finishes a long turn or waits on you, and counts the waiting on the HUD.",
+      "default": true
+    },
+    "sessionId": {
+      "type": "boolean",
+      "title": "Session id",
+      "description": "Show this session's id on a row above the pet, to pass to claude --resume.",
       "default": true
     }
   }

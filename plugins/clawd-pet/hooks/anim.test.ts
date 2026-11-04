@@ -53,7 +53,7 @@ test('a faster pace ends the fixed-length modes sooner and runs farther', () => 
   expect(step(cheering, quiet, 1125, fast).mode).toBe('idle')
   expect(step(cheering, quiet, 1125).mode).toBe('cheer')
   const running: Anim = { ...resting, mode: 'run', working: true, x: 10 }
-  expect(Math.round(step(running, { ...quiet, isWorking: true }, 100, fast).x * 100) / 100).toBe(11.44)
+  expect(Math.round(step(running, { ...quiet, isWorking: true }, 100, fast).x * 100) / 100).toBe(12.88)
 })
 
 test('sleepAfterMs sets when the pet sleeps, and 0 keeps it awake', () => {
@@ -75,9 +75,9 @@ test('a running pet leaps an obstacle just ahead and lands one column past it', 
   expect([off.mode, off.x, off.leap]).toEqual(['run', 20, { since: 100, from: 20, to: 45 }])
   const mid = step(off, between, 100 + LEAP_MS / 2)
   expect(mid.x > 20 && mid.x < 45).toBe(true)
-  // It lands at 45 and runs on in the same tick.
+  // It lands at 45 and runs on in the same tick, one tick's step (1.8 columns) past it.
   const landed = step(mid, between, 100 + LEAP_MS)
-  expect([Math.floor(landed.x), landed.leap]).toEqual([45, undefined])
+  expect([Math.floor(landed.x), landed.leap]).toEqual([46, undefined])
 })
 
 test('the leap measures from the body, past the trail of minis behind it', () => {

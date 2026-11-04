@@ -43,10 +43,10 @@ import type { ToolMode } from './status'
 const ROWS = 10 // a cell is two pixels tall, so the frames are 20 px high
 const GROUND_ROWS = GROUND_H / 2
 const STATUS_ROOM = 20 // columns kept free beside a running pet for its status line
-const USAGE_EVERY_BEATS = 20
-const AGENTS_EVERY_BEATS = 5
-const IDLE_AGENTS_EVERY_BEATS = 20 // no turn running and no mini on screen: an agent can only start with a turn
-const PEERS_EVERY_BEATS = 100 // every 10 s: the other sessions' records, for their toasts and the HUD's waiting count
+const USAGE_EVERY_BEATS = 10
+const AGENTS_EVERY_BEATS = 3
+const IDLE_AGENTS_EVERY_BEATS = 10 // no turn running and no mini on screen: an agent can only start with a turn
+const PEERS_EVERY_BEATS = 50 // every 10 s: the other sessions' records, for their toasts and the HUD's waiting count
 // How long a rate limit's pace must run before it makes a forecast, so one burst does not.
 const PACE_MIN_MS = { mp: 15 * 60000, st: 2 * 3600000 }
 const SLOW_BEATS: Partial<Record<Mode, number>> = { idle: 2, sleep: 4 } // ticks per redraw while nothing moves fast

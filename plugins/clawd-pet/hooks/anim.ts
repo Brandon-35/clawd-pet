@@ -5,8 +5,9 @@ import { DEFAULTS } from './settings'
 import type { Settings } from './settings'
 import type { ToolMode } from './status'
 
-export const TICK_MS = 100
-const SLOW_TICK_MS = 3 * TICK_MS // a tick this slow means the host is busy
+// Measured 2026-11: the host's CPU while a turn runs grows with the tick rate (100 ms 15.6%, 150 ms 11.7%, 200 ms 8.8%, no mod 3%), so the pet ticks at 5 fps.
+export const TICK_MS = 200
+const SLOW_TICK_MS = 300 // a tick this slow means the host is busy
 const MAX_PAUSE_MS = 2000
 
 /** How long the tick holds off after one that took `tookMs`: as long as that tick took, so the mod leaves a busy host half its time. */

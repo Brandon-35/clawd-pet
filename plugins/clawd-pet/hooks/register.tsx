@@ -201,6 +201,8 @@ export const register: Register = (on, options) => {
   let activeTarget = ''
   let bodyColumns = 80
   let beat = 0
+  let mirror: Anim | undefined // the anim atom's value kept here, so a tick and a redraw cost no host call; the atom is written when the mode, target, working or leap changes
+  let tickNow = 0 // the clock at the last tick, for a redraw to use instead of asking the host
   let pauseUntil = 0 // performance.now() before which the tick skips, after a slow one
   let showsError = false
   let alert = false // a notification waits on the user
@@ -254,6 +256,8 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     const now = await $.clock.now()
+    mirror = undefined
+    tickNow = 0
     await update($, anim, () => ({ mode: 'idle', since: now, x: 0, dir: 1, tick: 0, target: '', working: false }))
     gauges = { ...gauges, hud: await usageOr($, now, undefined) }
     stats = newStats(now)
@@ -327,6 +331,7 @@ export const register: Register = (on, options) => {
         return
       }
       const t = await $.clock.now()
+      tickNow = t
       beat += 1
       if (beat % USAGE_EVERY_BEATS === 0) {
         // Read first, so a measurement pushed meanwhile is not overwritten with the gauges from before it.
@@ -341,18 +346,20 @@ export const register: Register = (on, options) => {
       const room = Math.max(0, bodyColumns - BODY_W - trail - STATUS_ROOM)
       const scene = body && sceneLayout(body)
       const obstacles = scene ? obstacleSpans(scene) : []
-      let latest: Anim | undefined
-      await update($, anim, a => {
-        const moved = step(a, { isWorking, activeTools, activeMode, activeTarget, lastToolAt, room, obstacles, trail, alert, compacting }, t, settings)
-        // Minis hop on every tick, so they keep the redraw rate up while the pet idles.
-        const slowBeat = minis.length > 0 ? undefined : SLOW_BEATS[moved.mode]
-        latest = slowBeat !== undefined && moved.mode === a.mode && beat % slowBeat !== 0 ? a : moved
-
-        return latest
-      })
+      const was = mirror ?? (await read($, anim))
+      const moved = step(was, { isWorking, activeTools, activeMode, activeTarget, lastToolAt, room, obstacles, trail, alert, compacting }, t, settings)
+      // Minis hop on every tick, so they keep the redraw rate up while the pet idles.
+      const slowBeat = minis.length > 0 ? undefined : SLOW_BEATS[moved.mode]
+      const latest: Anim = slowBeat !== undefined && moved.mode === was.mode && beat % slowBeat !== 0 ? was : moved
+      mirror = latest
+      if (latest.mode !== was.mode || latest.working !== was.working || latest.target !== was.target || !latest.leap !== !was.leap) {
+        await update($, anim, () => latest)
+      } else if (latest !== was) {
+        $.ui.invalidate('ui.render')
+      }
 
       if (shellPath) {
-        const a = latest ?? (await read($, anim))
+        const a = latest
         const shell: ShellState = {
           mode: a.mode,
           color: lineColor(a.mode, body?.look.lineColors),
@@ -468,6 +475,7 @@ export const register: Register = (on, options) => {
       $.ui.toast(streak, { timeoutMs: 8000 })
     }
     if (failed) {
+      mirror = undefined
       await update($, anim, a => fail(a, lastToolAt))
     }
 
@@ -575,6 +583,7 @@ export const register: Register = (on, options) => {
         $.ui.notify(turnRecap(turnStats, stats, e.durationMs, e.reason, usd, turnAdvisor) ?? 'the turn ended', { title: 'Claude Code' }).catch(() => undefined)
       }
       const t = await $.clock.now()
+      mirror = undefined
       await update($, anim, a => ended(a, e.reason, t))
     }
     return next(e)
@@ -887,8 +896,8 @@ export const register: Register = (on, options) => {
       if (!body) {
         body = await keptBody($)
       }
-      const a = await read($, anim)
-      const now = await $.clock.now()
+      const a = mirror ?? (await read($, anim))
+      const now = tickNow || (await $.clock.now())
       const elapsed = now - a.since
       const views = minisOnScreen(minis, now)
       // A leap is the run mode playing the jump clip, slowed, while the pet travels.

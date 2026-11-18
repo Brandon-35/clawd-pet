@@ -181,3 +181,8 @@ export const needsUser = (type: unknown) => type !== 'plugin_notification'
 export function fail(a: Anim, t: number): Anim {
   return a.mode === 'cheer' ? a : { ...a, mode: 'error', since: t }
 }
+
+/** The pet when it changes form: a cheer, the power-up flash, unless it is mid-leap, which plays out first. */
+export function powerUp(a: Anim, t: number): Anim {
+  return a.leap ? a : { ...a, mode: 'cheer', since: t }
+}

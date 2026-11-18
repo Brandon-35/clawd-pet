@@ -2,7 +2,9 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Anim, Mode } from '../types'
-import { TICK_MS, ended, fail, leapClipMs, needsUser, pauseAfter, step } from './anim'
+import { TICK_MS, ended, fail, leapClipMs, needsUser, pauseAfter, powerUp, step } from './anim'
+import { formFor, formToast } from './forms'
+import type { Form, Level } from './forms'
 import { HUD_WINDOW_W, barWidth, frameColor, gaugeWarnings, hudFrom, hudLine, hudRight, hudRows, mood, paceWarning, windowEdges } from './hud'
 import type { Hud } from './hud'
 import { HEAVY_TOKENS, estimateTokens, heaviestLine, heavyWarning, keepHeaviest } from './heavy'
@@ -59,6 +61,8 @@ const OWN_TOOLS = 'mcp__clawd-pet__'
 const SET_THEME = 'mcp__clawd-pet__set_theme'
 const PREVIEW_THEME = 'mcp__clawd-pet__preview_theme'
 const GET_THEME = 'mcp__clawd-pet__get_theme'
+// What set_theme adds while the Auto form setting is on.
+const AUTO_FORM_NOTE = (on: boolean) => (on ? ' The Auto form setting is on, so the pet changes form again when the effort level or model changes; turn Auto form off to keep this theme on screen.' : '')
 const EDIT_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']
 
 const anim = atom({ plugin: 'clawd-pet', key: 'anim' } as const, {
@@ -169,6 +173,22 @@ async function keptBody($: EngineInterface) {
   return clawdBody($)
 }
 
+/** The body of `form`: the kept theme, Clawd, or a Super Clawd theme from the plugin's own files. */
+async function formBody($: EngineInterface, form: Form) {
+  if (form === 'theme') {
+    return keptBody($)
+  }
+  if (form === 'clawd') {
+    return clawdBody($)
+  }
+  const read = readTheme(JSON.parse(await $.fs.read(`${$.plugin.root}/assets/themes/${form}.theme.json`)))
+  if (read.errors) {
+    throw new Error(`assets/themes/${form}.theme.json: ${read.errors.join(' ')}`)
+  }
+
+  return animate(read.theme)
+}
+
 /** The other live sessions, from the records in `dir`. A record not written lately is skipped unread; any failure means fewer peers, never a throw. */
 async function readPeers($: EngineInterface, dir: string, now: number, selfId: string) {
   let entries
@@ -240,6 +260,8 @@ export const register: Register = (on, options) => {
   let layoutOf: Body | undefined
   let advisorModel: string | undefined // the advisor setting, read at the session's and each turn's start
   let mainModel: string | undefined // the model of the main loop's latest step
+  let form: Form | undefined // the form the effort level and model last picked; undefined until a step names a level
+  const formBodies = new Map<Form, Body>() // each form's body once drawn; never the kept theme, which set_theme changes
   let sessionAdvisor: AdvisorUse = { calls: 0, ms: 0 }
   let turnAdvisor: AdvisorUse = { calls: 0, ms: 0 } // the main loop's turn
   const advisorTold = new Set<string>() // the (main, advisor) families an idle-advisor toast already named
@@ -273,6 +295,7 @@ export const register: Register = (on, options) => {
     lastPeers = undefined
     advisorModel = await readAdvisor($)
     mainModel = undefined
+    form = undefined
     sessionAdvisor = { calls: 0, ms: 0 }
     turnAdvisor = { calls: 0, ms: 0 }
     advisorTold.clear()
@@ -563,6 +586,29 @@ export const register: Register = (on, options) => {
       return r
     }
     mainModel = e.model
+    const want = settings.autoForm ? formFor(e.model, e.effort, settings.forms) : undefined
+    if (want && want !== form) {
+      try {
+        const was = form
+        body = formBodies.get(want) ?? (await formBody($, want))
+        if (want !== 'theme') {
+          formBodies.set(want, body)
+        }
+        form = want
+        $.ui.invalidate('ui.render')
+        // The first form of a session or a reload is where the pet starts, not a change.
+        if (was !== undefined) {
+          const t = await $.clock.now()
+          mirror = undefined
+          await update($, anim, a => powerUp(a, t))
+          if (settings.toasts) {
+            $.ui.toast(formToast(was, want, e.model, e.effort as Level), { timeoutMs: 6000 })
+          }
+        }
+      } catch {
+        // A form that does not read leaves the pet as it is.
+      }
+    }
     turnAdvisor = countAdvisor(turnAdvisor, r.serverToolUses)
     sessionAdvisor = countAdvisor(sessionAdvisor, r.serverToolUses)
     const pair = `${modelFamily(e.model)}|${modelFamily(advisorModel)}`
@@ -850,7 +896,7 @@ export const register: Register = (on, options) => {
       body = await clawdBody($)
       $.ui.invalidate('ui.render')
 
-      return { result: 'Clawd is back, for this session and later ones.' }
+      return { result: `Clawd is back, for this session and later ones.${AUTO_FORM_NOTE(settings.autoForm)}` }
     }
     const read = readTheme(value)
     if (read.errors) {
@@ -860,7 +906,7 @@ export const register: Register = (on, options) => {
     body = animate(read.theme)
     $.ui.invalidate('ui.render')
 
-    return { result: `The ${read.theme.name} theme is on screen now, for this session and later ones.\n\n${themeReport(body, read.notes)}` }
+    return { result: `The ${read.theme.name} theme is on screen now, for this session and later ones.${AUTO_FORM_NOTE(settings.autoForm)}\n\n${themeReport(body, read.notes)}` }
   })
 
   on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {

@@ -1,7 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On, SessionUsage } from 'claude-code'
+import type { Engine } from 'claude-code/testing'
 
-const BAND = { component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 100, scroll: { offset: 0, bodyRows: 20 }, view: {} } } as const
+const BAND = { component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 100, scroll: { offset: 0, bodyRows: 20 }, view: {} } } as const
 const HINT = { component: 'PromptHint', props: { isDraft: false, isWorking: false, hint: '⏵⏵ auto mode on' } } as const
 
 const BLOCK = { name: 'block', sprite: ['ddddddd', 'ddddddd', 'ddddddd', 'ddddddd'], palette: { d: '#3d84f0' }, eyes: [[0, 1], [4, 1]] }
@@ -545,4 +546,72 @@ test('main-loop steps toast a cold cache, a cut reply and a fallback once per tu
 
   const report = await $.command.run({ command: 'clawd', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
   expect(report.text).toContain('- cache: 51% of input read from cache')
+})
+
+/** A stub file reader: a Super Clawd form's file is BLOCK under the form's name, any other file BLOCK. */
+const formFile = (path: string) => JSON.stringify({ ...BLOCK, name: /themes\/([a-z0-9-]+)\.theme\.json$/.exec(path)?.[1] ?? 'block' })
+
+/** Runs one main-loop step on `model` at `effort` to its end. */
+async function stepAt($: Engine, model: string, effort?: string) {
+  const s = $.turn.step({ turnId: 't1', index: 0, model, messageCount: 1, ...(effort !== undefined && { effort }) } as never)
+  let chunk = await s.next()
+  while (!chunk.done) {
+    chunk = await s.next()
+  }
+}
+
+/** The name in the HUD window's top edge. */
+async function hudName($: Engine) {
+  const hint = await $.ui.mount({ plugin: 'clawd-pet', surface: 'terminal', ...HINT })
+  const tree = JSON.stringify(await hint.drawn())
+  await hint.unmount()
+  return /╭─ ([^ ]+) ─/.exec(tree)?.[1]
+}
+
+test('the pet takes the form of the effort level and model, and a change powers up with a toast', async ($, on) => {
+  const toasts: string[] = []
+  const store = stubEngine(on, toasts, undefined, formFile)
+  on('settings.read', () => ({ value: {} }))
+  on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+  on('turn.step', async function* (_$, e) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn' as const, usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: e.model } }
+  })
+  await $.session.start({ cwd: '/tmp', surface: 'terminal', isInteractive: true })
+  await $.turn.start({ text: 'go', turnId: 't1' })
+
+  await stepAt($, 'claude-opus-5-5', 'high')
+  expect(await hudName($)).toBe('super-2')
+  expect(toasts).toEqual([])
+
+  await stepAt($, 'claude-opus-5-5')
+  await stepAt($, 'claude-opus-5-5', 'high')
+  expect(toasts).toEqual([])
+
+  await stepAt($, 'claude-opus-5-5', 'max')
+  expect(await hudName($)).toBe('god')
+  expect(toasts).toEqual(['Powered up: Super Clawd God (opus at max effort)'])
+
+  await stepAt($, 'claude-fable-5-2', 'max')
+  expect(await hudName($)).toBe('ultra')
+  await stepAt($, 'claude-opus-5-5', 'low')
+  expect(await hudName($)).toBe('block')
+  expect(toasts.at(-1)).toBe('Powered down: Clawd (opus at low effort)')
+  expect(store.get('theme')).toBeUndefined()
+})
+
+test('with Auto form off, the kept theme stays whatever the effort level', { options: { autoForm: false } }, async ($, on) => {
+  const toasts: string[] = []
+  stubEngine(on, toasts, undefined, formFile)
+  on('settings.read', () => ({ value: {} }))
+  on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+  on('turn.step', async function* (_$, e) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn' as const, usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: e.model } }
+  })
+  await $.session.start({ cwd: '/tmp', surface: 'terminal', isInteractive: true })
+  const set = await $.tool.call({ tool: 'mcp__clawd-pet__set_theme', theme: CAT })
+  expect(String(set.result)).not.toContain('Auto form')
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await stepAt($, 'claude-opus-5-5', 'max')
+  expect(await hudName($)).toBe('Mochi')
+  expect(toasts).toEqual([])
 })

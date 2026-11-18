@@ -1,6 +1,6 @@
 {
   "name": "clawd-pet",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Clawd, a pixel-art pet above the prompt that acts out each tool call, plus an HP/MP/ST HUD below it",
   "author": {
     "name": "Brandon Ta"
@@ -102,6 +102,124 @@
       "title": "Session id",
       "description": "Show this session's id, folder, model, age and topic on a row above the pet; press it (click in a fullscreen terminal, or ctrl+x tab then enter) to copy the claude --resume command. Hidden when Name files and commands is off, for screen sharing.",
       "default": true
+    },
+    "autoForm": {
+      "type": "boolean",
+      "title": "Auto form",
+      "description": "Clawd changes form with the effort level and model you select, with a short power-up when it changes. Off keeps the theme you set.",
+      "default": true
+    },
+    "formLow": {
+      "type": "string",
+      "title": "Form at low effort",
+      "description": "The form at low effort. Forms: theme (the theme you set), clawd, super-1, super-2, super-3, god, blue, ultra.",
+      "options": [
+        "theme",
+        "clawd",
+        "super-1",
+        "super-2",
+        "super-3",
+        "god",
+        "blue",
+        "ultra"
+      ],
+      "default": "clawd"
+    },
+    "formMedium": {
+      "type": "string",
+      "title": "Form at medium effort",
+      "description": "The form at medium effort. Forms: theme (the theme you set), clawd, super-1, super-2, super-3, god, blue, ultra.",
+      "options": [
+        "theme",
+        "clawd",
+        "super-1",
+        "super-2",
+        "super-3",
+        "god",
+        "blue",
+        "ultra"
+      ],
+      "default": "super-1"
+    },
+    "formHigh": {
+      "type": "string",
+      "title": "Form at high effort",
+      "description": "The form at high effort. Forms: theme (the theme you set), clawd, super-1, super-2, super-3, god, blue, ultra.",
+      "options": [
+        "theme",
+        "clawd",
+        "super-1",
+        "super-2",
+        "super-3",
+        "god",
+        "blue",
+        "ultra"
+      ],
+      "default": "super-2"
+    },
+    "formXhigh": {
+      "type": "string",
+      "title": "Form at xhigh effort",
+      "description": "The form at xhigh effort. Forms: theme (the theme you set), clawd, super-1, super-2, super-3, god, blue, ultra.",
+      "options": [
+        "theme",
+        "clawd",
+        "super-1",
+        "super-2",
+        "super-3",
+        "god",
+        "blue",
+        "ultra"
+      ],
+      "default": "super-3"
+    },
+    "formMax": {
+      "type": "string",
+      "title": "Form at max effort",
+      "description": "The form at max effort. Forms: theme (the theme you set), clawd, super-1, super-2, super-3, god, blue, ultra.",
+      "options": [
+        "theme",
+        "clawd",
+        "super-1",
+        "super-2",
+        "super-3",
+        "god",
+        "blue",
+        "ultra"
+      ],
+      "default": "god"
+    },
+    "formFable": {
+      "type": "string",
+      "title": "Form on Fable, up to high",
+      "description": "The form on a Fable model at low, medium, or high effort. Forms: theme (the theme you set), clawd, super-1, super-2, super-3, god, blue, ultra.",
+      "options": [
+        "theme",
+        "clawd",
+        "super-1",
+        "super-2",
+        "super-3",
+        "god",
+        "blue",
+        "ultra"
+      ],
+      "default": "blue"
+    },
+    "formFableMax": {
+      "type": "string",
+      "title": "Form on Fable, xhigh and max",
+      "description": "The form on a Fable model at xhigh or max effort. Forms: theme (the theme you set), clawd, super-1, super-2, super-3, god, blue, ultra.",
+      "options": [
+        "theme",
+        "clawd",
+        "super-1",
+        "super-2",
+        "super-3",
+        "god",
+        "blue",
+        "ultra"
+      ],
+      "default": "ultra"
     }
   }
 }

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import type { Anim } from '../types'
-import { LEAP_MS, ended, fail, needsUser, pauseAfter, step } from './anim'
+import { LEAP_MS, ended, fail, needsUser, pauseAfter, powerUp, step } from './anim'
 import type { Activity } from './anim'
 
 const resting: Anim = { mode: 'idle', since: 0, x: 0, dir: 1, tick: 0, target: '', working: false }
@@ -147,4 +147,13 @@ test('the tick holds off for as long as a slow tick took, up to 2 s, and never a
   expect(pauseAfter(300)).toBe(0)
   expect(pauseAfter(301)).toBe(301)
   expect(pauseAfter(6000)).toBe(2000)
+})
+
+test('a change of form flashes a cheer that settles back, but never cuts a leap short', () => {
+  const flashed = powerUp({ ...resting, mode: 'think', working: true }, 1000)
+  expect([flashed.mode, flashed.since]).toEqual(['cheer', 1000])
+  const later = step(flashed, { ...quiet, isWorking: true, lastToolAt: -10000 }, 10000)
+  expect(later.mode).toBe('think')
+  const leaping: Anim = { ...resting, mode: 'run', leap: { since: 0, from: 0, to: 10 } }
+  expect(powerUp(leaping, 100)).toBe(leaping)
 })

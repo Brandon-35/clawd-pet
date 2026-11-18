@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
+import { DEFAULT_FORMS } from './forms'
 import { DEFAULTS, readSettings } from './settings'
 
 test('no options give the defaults', () => {
@@ -7,8 +8,8 @@ test('no options give the defaults', () => {
 })
 
 test('each option sets its setting', () => {
-  expect(readSettings({ speed: 'fast', sleepAfter: 300, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfter: 0, shellStatus: false, peers: false, sessionId: false })).toEqual({
-    pace: 1.6, sleepAfterMs: 300000, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfterMs: 0, shellStatus: false, peers: false, sessionId: false,
+  expect(readSettings({ speed: 'fast', sleepAfter: 300, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfter: 0, shellStatus: false, peers: false, sessionId: false, autoForm: false })).toEqual({
+    pace: 1.6, sleepAfterMs: 300000, hud: false, hudStyle: 'line', statusLine: false, targets: false, minis: false, toasts: false, notifyAfterMs: 0, shellStatus: false, peers: false, sessionId: false, autoForm: false, forms: DEFAULT_FORMS,
   })
 })
 
@@ -32,4 +33,13 @@ test('the peer board is on unless the setting turns it off', () => {
 
 test('the session id shows unless the setting turns it off', () => {
   expect([readSettings({}).sessionId, readSettings({ sessionId: false }).sessionId, readSettings({ sessionId: 'no' }).sessionId]).toEqual([true, false, true])
+})
+
+test('each effort level takes the form its setting names, and a form this version lacks takes the default', () => {
+  const forms = readSettings({ formLow: 'theme', formMedium: 'god', formHigh: 'ssj9', formXhigh: 4, formMax: 'ultra', formFable: 'clawd', formFableMax: 'super-3' }).forms
+  expect(forms).toEqual({ low: 'theme', medium: 'god', high: 'super-2', xhigh: 'super-3', max: 'ultra', fable: 'clawd', fableMax: 'super-3' })
+})
+
+test('auto forms are on unless the setting turns them off', () => {
+  expect([readSettings({}).autoForm, readSettings({ autoForm: false }).autoForm, readSettings({ autoForm: 'no' }).autoForm]).toEqual([true, false, true])
 })
